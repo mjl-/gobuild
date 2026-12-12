@@ -214,6 +214,12 @@ var (
 		},
 	)
 
+	metricRecompile = prometheus.NewCounter(
+		prometheus.CounterOpts{
+			Name: "gobuild_recompile_total",
+			Help: "Number of times we recompiled a binary (after it was cleaned up and requested again).",
+		},
+	)
 	metricRecompileMismatch = prometheus.NewCounterVec(
 		prometheus.CounterOpts{
 			Name: "gobuild_recompile_mismatch_total",

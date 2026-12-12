@@ -396,6 +396,7 @@ func build(ctx context.Context, bs buildSpec, exp *BuildResult) (*Result, *TreeR
 	// If we already have a sum, we've done this build before and are now restoring the
 	// binary. The sum of the newly compiled file must match.
 	if exp != nil {
+		metricRecompile.Inc()
 		if br.Sum != exp.TreeRecord.Sum {
 			metricRecompileMismatch.WithLabelValues(bs.Goos, bs.Goarch, bs.Goversion).Inc()
 			return nil, nil, "", "", fmt.Errorf("sum of rebuilt binary %s does not match previous sum %s", br.Sum, exp.TreeRecord.Sum)
