@@ -1056,6 +1056,7 @@ func serveGzipFile(w http.ResponseWriter, r *http.Request, src io.Reader) {
 	} else if gzr, err := gzip.NewReader(src); err != nil {
 		failf(w, r, "%w: decompressing: %v", errServer, err)
 	} else {
+		w.Header().Set("Content-Type", "application/octet-stream")
 		io.Copy(w, gzr) // nothing to do for errors
 	}
 }
