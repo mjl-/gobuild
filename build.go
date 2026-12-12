@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"net"
 	"net/http"
@@ -31,7 +32,7 @@ func handleBadClient(w http.ResponseWriter, r *http.Request, bs buildSpec) bool 
 
 	ip := remoteIP(r)
 
-	_, supported, _ := listSDK(r.Context())
+	_, supported, _ := listSDK(context.WithoutCancel(r.Context()))
 	limiter := &limiterOld
 	goage := "old"
 	metric := metricClientBuildRequestsLimitedOld
@@ -59,7 +60,7 @@ func serveBuild(w http.ResponseWriter, r *http.Request, req request) {
 
 	// Resolve "latest" goversion with a redirect.
 	if req.Goversion == "latest" {
-		if newestAllowed, _, _ := listSDK(ctx); newestAllowed == "" {
+		if newestAllowed, _, _ := listSDK(context.WithoutCancel(ctx)); newestAllowed == "" {
 			failf(w, r, "no supported go toolchains available: %w", errServer)
 			return
 		} else {
@@ -86,7 +87,7 @@ func serveBuild(w http.ResponseWriter, r *http.Request, req request) {
 
 	// See if we have a completed build, and handle it.
 	if result, record, _, err := (serverOps{}).lookupResult(ctx, req.buildSpec); err != nil {
-		failf(w, r, "%w: lookup record: %v", errServer, err)
+		failf(w, r, "%w: lookup record: %w", errServer, err)
 		return
 	} else if record != nil {
 		// Redirect to the permanent URLs that include the hash.

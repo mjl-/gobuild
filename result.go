@@ -20,7 +20,7 @@ func serveResult(w http.ResponseWriter, r *http.Request, req request) {
 
 	result, treeRecord, binaryPresent, err := serverOps{}.lookupResult(ctx, req.buildSpec)
 	if err != nil {
-		failf(w, r, "%w: lookup record: %v", errServer, err)
+		failf(w, r, "%w: lookup record: %w", errServer, err)
 		return
 	} else if treeRecord == nil || !binaryPresent && req.Page != pageIndex && req.Page != pageEvents && req.Page != pageRecord && req.Page != pageLog || req.Page == pageLog && !logPresent(ctx, result.ID) {
 		if handleBadClient(w, r, req.buildSpec) {

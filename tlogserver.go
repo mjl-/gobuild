@@ -129,7 +129,7 @@ func (s serverOps) Lookup(ctx context.Context, key string) (recordNum int64, rer
 	}
 
 	if bs.Goversion == "latest" {
-		bs.Goversion, _, _ = listSDK(ctx)
+		bs.Goversion, _, _ = listSDK(context.WithoutCancel(ctx))
 	}
 
 	if !targets.valid(bs.Goos + "/" + bs.Goarch) {

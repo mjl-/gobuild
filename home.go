@@ -58,7 +58,7 @@ func serveHome(w http.ResponseWriter, r *http.Request) {
 		gobuildPlatform,
 		readInstanceNotes(r.Context()),
 	}
-	if err := homeTemplate.Execute(w, args); err != nil {
+	if err := homeTemplate.Execute(w, args); err != nil && !isIOError(err) {
 		failf(w, r, "%w: executing home template: %w", errServer, err)
 	}
 }
@@ -180,7 +180,7 @@ func serveSpec(w http.ResponseWriter, r *http.Request) {
 	// involves executing a command.
 	result, _, _, err := (serverOps{}).lookupResult(ctx, req.buildSpec)
 	if err != nil {
-		failf(w, r, "%w: resolving module version: %v", errServer, err)
+		failf(w, r, "%w: resolving module version: %w", errServer, err)
 		return
 	}
 	if result == nil {

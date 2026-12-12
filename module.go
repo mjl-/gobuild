@@ -97,7 +97,7 @@ func serveModules(w http.ResponseWriter, r *http.Request) {
 		gobuildVersion,
 		gobuildPlatform,
 	}
-	if err := moduleTemplate.Execute(w, args); err != nil {
+	if err := moduleTemplate.Execute(w, args); err != nil && !isIOError(err) {
 		failf(w, r, "%w: executing module template: %w", errServer, err)
 	}
 }

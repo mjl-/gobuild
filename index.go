@@ -96,7 +96,7 @@ func serveIndex(w http.ResponseWriter, r *http.Request, bs buildSpec, result *Re
 		mreq.Header.Set("User-Agent", userAgent)
 		resp, err := http.DefaultClient.Do(mreq)
 		if err != nil {
-			c <- response{fmt.Errorf("%w: http request: %v", errServer, err), "", nil}
+			c <- response{fmt.Errorf("%w: http request: %w", errServer, err), "", nil}
 			return
 		}
 		defer resp.Body.Close()
@@ -136,7 +136,7 @@ func serveIndex(w http.ResponseWriter, r *http.Request, bs buildSpec, result *Re
 	if result != nil && record == nil {
 		bl := BuildLog{ID: result.ID}
 		if err := database.Get(ctx, &bl); err != nil {
-			failf(w, r, "%w: get build log: %v", errServer, err)
+			failf(w, r, "%w: get build log: %w", errServer, err)
 			return
 		} else if output, err = decompressGzip(bl.Data); err != nil {
 			failf(w, r, "%w: decompress build log: %v", errServer, err)
@@ -153,7 +153,7 @@ func serveIndex(w http.ResponseWriter, r *http.Request, bs buildSpec, result *Re
 		Active    bool
 	}
 	goversionLinks := []goversionLink{}
-	newestAllowed, supported, remaining := listSDK(ctx)
+	newestAllowed, supported, remaining := listSDK(context.WithoutCancel(ctx))
 	for _, goversion := range supported {
 		gvbs := bs
 		gvbs.Goversion = goversion
@@ -284,7 +284,7 @@ func serveIndex(w http.ResponseWriter, r *http.Request, bs buildSpec, result *Re
 		w.Header().Set("Cache-Control", "no-store")
 	}
 
-	if err := buildTemplate.Execute(w, args); err != nil {
+	if err := buildTemplate.Execute(w, args); err != nil && !isIOError(err) {
 		failf(w, r, "%w: executing build template: %w", errServer, err)
 	}
 }

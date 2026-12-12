@@ -181,7 +181,7 @@ func build(ctx context.Context, bs buildSpec, exp *BuildResult) (*Result, *TreeR
 		verifyURL := verifierBaseURL + verifyLink
 		resp, err := httpGet(ctx, verifyURL)
 		if err != nil {
-			return nil, fmt.Errorf("%w: http request: %v", errServer, err)
+			return nil, fmt.Errorf("%w: http request: %w", errServer, err)
 		}
 		defer resp.Body.Close()
 		if resp.StatusCode != http.StatusOK {

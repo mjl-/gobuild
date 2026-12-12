@@ -1003,17 +1003,18 @@ func logCheck(ctx context.Context, err error, msg string, args ...any) {
 func failf(w http.ResponseWriter, r *http.Request, format string, args ...any) {
 	err := fmt.Errorf(format, args...)
 	errmsg := err.Error()
-	if isClosed(err) || strings.HasSuffix(errmsg, "http2: stream closed") || strings.HasSuffix(errmsg, "client disconnected") {
-		// The http2 error seems to happen when remote closes the connection. No point logging.
+	// The http2 error seems to happen when remote closes the connection. No point logging.
+	if isIOError(err) {
 		return
 	}
 	var status int
-	if errors.Is(err, errRemote) {
+	// todo: we have errors that are both errServer and context.Canceled. we should change to treating errors as server errors unless they were explicitly marked as user errors... until then, don't cause 5xx error logging for context canceled.
+	if errors.Is(err, context.Canceled) {
+		status = 499
+	} else if errors.Is(err, errRemote) {
 		status = http.StatusServiceUnavailable
 	} else if errors.Is(err, errServer) {
 		status = http.StatusInternalServerError
-	} else if errors.Is(err, context.Canceled) {
-		status = 499
 	} else {
 		status = http.StatusUnprocessableEntity
 	}
@@ -1033,8 +1034,7 @@ func statusfail(ctx context.Context, status int, w http.ResponseWriter, errmsg s
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.WriteHeader(status)
-	err := errorTemplate.Execute(w, map[string]string{"Message": msg})
-	if err != nil && !(isClosed(err) || strings.HasSuffix(errmsg, "http2: stream closed") || strings.HasSuffix(errmsg, "client disconnected")) {
+	if err := errorTemplate.Execute(w, map[string]string{"Message": msg}); err != nil && !isIOError(err) {
 		logger(ctx).Error("executing template for error", "err", err)
 	}
 }
@@ -1042,7 +1042,7 @@ func statusfail(ctx context.Context, status int, w http.ResponseWriter, errmsg s
 func serveLog(w http.ResponseWriter, r *http.Request, resultID int64) {
 	bl := BuildLog{ID: resultID}
 	if err := database.Get(r.Context(), &bl); err != nil {
-		failf(w, r, "%w: get build log: %v", errServer, err)
+		failf(w, r, "%w: get build log: %w", errServer, err)
 		return
 	}
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
@@ -1054,7 +1054,7 @@ func serveGzipFile(w http.ResponseWriter, r *http.Request, src io.Reader) {
 		w.Header().Set("Content-Encoding", "gzip")
 		io.Copy(w, src) // nothing to do for errors
 	} else if gzr, err := gzip.NewReader(src); err != nil {
-		failf(w, r, "%w: decompressing: %s", errServer, err)
+		failf(w, r, "%w: decompressing: %v", errServer, err)
 	} else {
 		io.Copy(w, gzr) // nothing to do for errors
 	}

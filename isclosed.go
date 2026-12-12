@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"net"
+	"strings"
 	"syscall"
 )
 
@@ -21,4 +22,12 @@ func isClosed(err error) bool {
 func isRemoteTLSError(err error) bool {
 	var netErr *net.OpError
 	return errors.As(err, &netErr) && netErr.Op == "remote error"
+}
+
+func isIOError(err error) bool {
+	if isClosed(err) {
+		return true
+	}
+	errmsg := err.Error()
+	return strings.HasSuffix(errmsg, "http2: stream closed") || strings.HasSuffix(errmsg, "client disconnected") || strings.HasSuffix(errmsg, ": i/o timeout")
 }

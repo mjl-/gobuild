@@ -234,7 +234,7 @@ func sdkUpdateInstalledList() {
 }
 
 func ensureMostRecentSDK(ctx context.Context) (goVersion, error) {
-	newestAllowed, _, _ := listSDK(ctx)
+	newestAllowed, _, _ := listSDK(context.WithoutCancel(ctx))
 	if newestAllowed == "" {
 		return goVersion{}, fmt.Errorf("%w: no supported go versions", errServer)
 	}
@@ -387,8 +387,9 @@ func ensureSDK(ctx context.Context, goversion string) (goVersion, error) {
 		if !filepath.IsAbs(gobin) {
 			gobin = filepath.Join(workdir, gobin)
 		}
+		ctx = context.WithoutCancel(ctx)
 		if err := checkSDK(ctx, gobin, goversion); err != nil {
-			err = fmt.Errorf("%w: checking of toolchain works: %v", errServer, err)
+			err = fmt.Errorf("%w: checking if toolchain works: %v", errServer, err)
 			sdk.fetch.status[goversion] = err
 			return goVersion{}, err
 		} else if err := os.Rename(filepath.Join(tmpdir, "go"), filepath.Join(config.SDKDir, goversion)); err != nil {
