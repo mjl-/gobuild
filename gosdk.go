@@ -169,7 +169,7 @@ func (t *xtargets) increase(target string) {
 var sdk struct {
 	sync.Mutex
 	installed     map[string]struct{}
-	lastSupported time.Time // When last supported list was fetched. We fetch at most once per hour.
+	lastSupported time.Time // When last supported list was fetched. We normally fetch at most once per hour.
 	supportedList []string  // List of latest supported releases, from https://go.dev/dl/?mode=json.
 	installedList []string  // List of all other installed releases.
 
@@ -195,9 +195,28 @@ func initSDK() {
 	sdk.fetch.status = map[string]error{}
 }
 
-// Lock must be held by calling.
+// Lock must be held by caller.
 func sdkIsSupported(goversion string) bool {
 	return slices.Contains(sdk.supportedList, goversion)
+}
+
+// Lock must be held by caller.
+func sdkUpdateList(ctx context.Context, supported []goreleases.Release) (newestAllowed string) {
+	sdk.supportedList = []string{}
+	for _, rel := range supported {
+		sdk.supportedList = append(sdk.supportedList, rel.Version)
+		if newestAllowed != "" {
+			continue
+		}
+		if sdkVersionStop == nil {
+			newestAllowed = rel.Version
+		} else if gv, err := parseGoVersion(rel.Version); err != nil {
+			logger(ctx).Error("parsing go version from listing released go toolchain", "goversion", rel.Version, "err", err)
+		} else if gv.num() < sdkVersionStop.num() {
+			newestAllowed = gv.String()
+		}
+	}
+	return
 }
 
 // Lock must be held by calling.
@@ -235,28 +254,15 @@ func listSDK(ctx context.Context) (newestAllowed string, supported []string, rem
 		// Don't hold lock while requesting. Don't let others make the same request.
 		sdk.lastSupported = now
 		sdk.Unlock()
+
 		// todo: set a (low) timeout on the request
-		rels, err := goreleases.ListSupported()
+		supported, err := goreleases.ListSupported()
 		sdk.Lock()
 		defer sdk.Unlock()
-
 		if err != nil {
 			logger(ctx).Error("listing supported go releases", "err", err)
 		} else {
-			sdk.supportedList = []string{}
-			for _, rel := range rels {
-				sdk.supportedList = append(sdk.supportedList, rel.Version)
-				if newestAllowed != "" {
-					continue
-				}
-				if sdkVersionStop == nil {
-					newestAllowed = rel.Version
-				} else if gv, err := parseGoVersion(rel.Version); err != nil {
-					logger(ctx).Error("parsing go version from listing released go toolchain", "goversion", rel.Version, "err", err)
-				} else if gv.num() < sdkVersionStop.num() {
-					newestAllowed = gv.String()
-				}
-			}
+			newestAllowed = sdkUpdateList(ctx, supported)
 			sdkUpdateInstalledList()
 		}
 	}
@@ -394,6 +400,13 @@ func ensureSDK(ctx context.Context, goversion string) (goVersion, error) {
 
 			sdk.Lock()
 			defer sdk.Unlock()
+
+			supported, err := goreleases.ListSupported()
+			if err != nil {
+				logger(ctx).Error("listing supported releases after installing sdk", "err", err)
+			} else {
+				sdkUpdateList(ctx, supported)
+			}
 			sdk.installed[goversion] = struct{}{}
 			sdkUpdateInstalledList()
 		}
