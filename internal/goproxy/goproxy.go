@@ -75,6 +75,11 @@ var (
 		Name: "gobuild_goproxy_errors_total",
 		Help: "Total number of internal errors during request and background cache handling to goproxy.",
 	})
+	metricRemoteStreamErrors = prometheus.NewCounter(prometheus.CounterOpts{
+		// For errors like "stream error: stream ID 24147; INTERNAL_ERROR; received from peer" while reading a response from the public go module proxy.
+		Name: "gobuild_goproxy_remote_stream_errors_total",
+		Help: "Total number of remote server internal stream errors during request and background cache handling to goproxy.",
+	})
 	metricForwardErrors = prometheus.NewCounter(prometheus.CounterOpts{
 		Name: "gobuild_goproxy_forward_errors_total",
 		Help: "Total number of remote server errors while request handling to goproxy.",
@@ -539,8 +544,15 @@ func serveGoProxy(w http.ResponseWriter, r *http.Request) {
 			if errors.Is(err, context.Canceled) {
 				return
 			}
-			metricErrors.Inc()
-			log.Error("writing cache file", "err", err)
+			errmsg := err.Error()
+			if strings.HasPrefix(errmsg, "stream error: stream ID ") && strings.HasSuffix(errmsg, "; INTERNAL_ERROR; received from peer") {
+				// See https://github.com/golang/go/issues/51323. Increased errors for one or two months now.
+				metricRemoteStreamErrors.Inc()
+				log.Info("internal stream error from remote server while writing cache file", "err", err)
+			} else {
+				metricErrors.Inc()
+				log.Error("writing cache file", "err", err)
+			}
 			return
 		}
 		if err := f.Close(); err != nil {
