@@ -68,6 +68,12 @@ groups:
     labels:
       page: always
 
+  - alert: all-commands-busy
+    expr: gobuild_commands_busy_total >= 14
+    for: 1h
+    labels:
+      page: workhours
+
   - alert: http-5xx-errors
     expr: rate(gobuild_http_requests_server_errors_total[5m]) > 0
     for: 15s
