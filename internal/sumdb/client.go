@@ -176,12 +176,12 @@ func (c *Client) SetTileHeight(height int) {
 }
 
 // Lookup returns the record for the given key.
-func (c *Client) Lookup(ctx context.Context, key string) (id int64, data []byte, err error) {
+func (c *Client) Lookup(ctx context.Context, key string) (id int64, data []byte, rerr error) {
 	atomic.StoreUint32(&c.didLookup, 1)
 
 	defer func() {
-		if err != nil {
-			err = fmt.Errorf("%s: %v", key, err)
+		if rerr != nil {
+			rerr = fmt.Errorf("%s: %v", key, rerr)
 		}
 	}()
 
@@ -191,6 +191,7 @@ func (c *Client) Lookup(ctx context.Context, key string) (id int64, data []byte,
 
 	// Prepare encoded cache filename / URL.
 	remotePath := "/lookup/" + key
+	var err error
 	data, err = c.ops.ReadRemote(ctx, remotePath)
 	if err != nil {
 		return 0, nil, fmt.Errorf("lookup at remote: %v", err)
@@ -485,7 +486,7 @@ func (c *Client) readTile(ctx context.Context, tile tlog.Tile) ([]byte, error) {
 		full := tile
 		full.W = 1 << uint(tile.H)
 		if tile != full {
-			data, err := c.ops.ReadCache(c.tileCacheKey(full))
+			data, err = c.ops.ReadCache(c.tileCacheKey(full))
 			if err == nil {
 				c.markTileSaved(tile) // don't save tile later; we already have full
 				return cached{data[:len(data)/full.W*tile.W], nil}
