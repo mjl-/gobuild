@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"compress/gzip"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -37,7 +38,7 @@ func lookupSum(ctx context.Context, bs buildSpec) (sum *buildSum) {
 		sum = &rec.Sum
 		return nil
 	})
-	if err != nil && err != bstore.ErrAbsent {
+	if err != nil && err != bstore.ErrAbsent && !errors.Is(err, context.Canceled) {
 		logger(ctx).Error("looking for record for buildspec", "err", err, "buildspec", bs)
 		return nil
 	}
