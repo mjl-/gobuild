@@ -17,7 +17,7 @@ import (
 
 	"xmjl.nl/bstore"
 
-	"github.com/mjl-/gobuild/internal/sumdb"
+	"code.gobuilds.org/gobuild/internal/sumdb"
 )
 
 type serverOps struct {

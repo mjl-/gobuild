@@ -37,10 +37,10 @@
 
 		<h3>Examples</h3>
 		<ul style="color:#666; word-break: break-all; padding-left: 1.1rem">
-			<li style="padding-left:1rem; text-indent:-1rem"><a rel="nofollow noindex" href="/github.com/mjl-/gobuild">/github.com/mjl-/gobuild</a></li>
+			<li style="padding-left:1rem; text-indent:-1rem"><a rel="nofollow noindex" href="/code.gobuilds.org/gobuild">/code.gobuilds.org/gobuild</a></li>
 			<li style="padding-left:1rem; text-indent:-1rem"><a rel="nofollow noindex" href="/github.com/mjl-/mox@latest">/github.com/mjl-/mox@latest</a></li>
-			<li style="padding-left:1rem; text-indent:-1rem"><a rel="nofollow noindex" href="/github.com/mjl-/sherpa@latest/cmd/sherpaclient/linux-amd64-latest/">/github.com/mjl-/sherpa@latest/cmd/sherpaclient/linux-amd64-latest/</a></li>
-			<li style="padding-left:1rem; text-indent:-1rem"><a rel="nofollow noindex" href="/github.com/mjl-/sherpa@v0.6.0/cmd/sherpaclient/linux-amd64-go1.14.1/0m32pSahHbf-fptQdDyWD87GJNXI/">/github.com/mjl-/sherpa@v0.6.0/cmd/sherpaclient/linux-amd64-go1.14.1/0m32pSahHbf-fptQdDyWD87GJNXI/</a></li>
+			<li style="padding-left:1rem; text-indent:-1rem"><a rel="nofollow noindex" href="/xmjl.nl/sherpa@latest/cmd/sherpaclient/linux-amd64-latest/">/xmjl.nl/sherpa@latest/cmd/sherpaclient/linux-amd64-latest/</a></li>
+			<li style="padding-left:1rem; text-indent:-1rem"><a rel="nofollow noindex" href="/xmjl.nl/sherpa@v0.7.0/cmd/sherpaclient/linux-amd64-go1.27.5-stripped/0bb_w8u6cE3zmeG5nehFmwyMkf00/">/xmjl.nl/sherpa@v0.7.0/cmd/sherpaclient/linux-amd64-go1.27.5-stripped/0bb_w8u6cE3zmeG5nehFmwyMkf00/</a></li>
 		</ul>
 
 		<p>The first URL fetches the requested Go module to find the commands (main
@@ -66,7 +66,7 @@ command with different module versions, goversions, goos/goarch.</p>
 		<p>Gobuild maintains a transparency log containing the hashes of all successful builds, similar to the <a href="https://sum.golang.org/">Go module checksum database</a>. Gobuild's "get" subcommand looks up a content hash through the transparency log, locally keeping track of the last known tree state.  This ensures the list of successful builds and their hashes is append-only, and modifications or removals by the server will be detected when you run "gobuild get".</p>
 
 		<h3>Examples</h3>
-		<pre class="command">gobuild get github.com/mjl-/gobuild@latest</pre>
+		<pre class="command">gobuild get code.gobuilds.org/gobuild@latest</pre>
 		<pre class="command">gobuild get -sum 0N7e6zxGtHCObqNBDA_mXKv7-A9M -target linux/amd64 -goversion go1.14.1 github.com/mjl-/gobuild@v0.0.8</pre>
 
 	{{ if .VerifierKey }}
@@ -88,7 +88,7 @@ command with different module versions, goversions, goos/goarch.</p>
 	$goversion install -trimpath -ldflags=-buildid= -- $module/$package@$version</pre>
 		<p>For the stripped variant, <code>-ldflags='-buildid= -s'</code> is used.</p>
 		<p>It's easy to run a local or internal gobuild instance. For configuration details, see this <a href="/emptyconfig">empty example config</a>.</p>
-		<p>Code is available at <a href="https://github.com/mjl-/gobuild">github.com/mjl-/gobuild</a>, under MIT-license.</p>
+		<p>Code is available at <a href="https://code.gobuilds.org/gobuild">code.gobuilds.org/gobuild</a>, under MIT-license.</p>
 
 		<h2>Why gobuild</h2>
 		<p>Get binaries for any module without having a Go toolchain installed: Useful when working on a machine that's not yours, or for your colleagues or friends who don't have a Go compiler installed.</p>

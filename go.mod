@@ -1,4 +1,4 @@
-module github.com/mjl-/gobuild
+module code.gobuilds.org/gobuild
 
 go 1.26.0
 

@@ -18,7 +18,7 @@ import (
 	"golang.org/x/mod/sumdb/note"
 	"golang.org/x/mod/sumdb/tlog"
 
-	"github.com/mjl-/gobuild/internal/sumdb"
+	"code.gobuilds.org/gobuild/internal/sumdb"
 )
 
 // The on-disk record is 512 bytes: 2-byte big endian size, followed by n bytes content, followed by zero bytes.

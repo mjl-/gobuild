@@ -31,7 +31,7 @@ func parseBuildSum(s string) (buildSum, error) {
 }
 
 type buildSpec struct {
-	Mod       string // E.g. github.com/mjl-/gobuild. Never starts or ends with slash, and is never empty.
+	Mod       string // E.g. code.gobuilds.org/gobuild. Never starts or ends with slash, and is never empty.
 	Version   string
 	Dir       string // Always starts with slash. Never ends with slash unless "/".
 	Goos      string

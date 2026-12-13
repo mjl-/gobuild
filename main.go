@@ -17,8 +17,8 @@ import (
 
 	"xmjl.nl/sconf"
 
-	"github.com/mjl-/gobuild/internal/goproxy"
-	"github.com/mjl-/gobuild/internal/httpsproxy"
+	"code.gobuilds.org/gobuild/internal/goproxy"
+	"code.gobuilds.org/gobuild/internal/httpsproxy"
 )
 
 func usage() {

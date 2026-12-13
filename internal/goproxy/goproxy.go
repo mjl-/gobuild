@@ -30,7 +30,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus/collectors"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 
-	"github.com/mjl-/gobuild/internal/atime"
+	"code.gobuilds.org/gobuild/internal/atime"
 )
 
 var (

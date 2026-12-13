@@ -12,9 +12,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/mjl-/gobuild/internal/sumdb"
-
 	"golang.org/x/mod/sumdb/note"
+
+	"code.gobuilds.org/gobuild/internal/sumdb"
 )
 
 type clientOps struct {

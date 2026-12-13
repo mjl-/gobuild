@@ -4,7 +4,7 @@ Try out the public service in beta:
 
 	https://beta.gobuilds.org/
 
-Docs at https://pkg.go.dev/github.com/mjl-/gobuild
+Docs at https://pkg.go.dev/code.gobuilds.org/gobuild
 
 MIT-licensed, with internal/sumdb from github.com/rsc/tlogdb, which is
 a fork of golang.org/x/mod/sumdb.

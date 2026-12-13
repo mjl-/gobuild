@@ -44,7 +44,7 @@ by the server will be detected when you run "gobuild get".
 
 Examples:
 
-	gobuild get github.com/mjl-/gobuild@latest
+	gobuild get code.gobuilds.org/gobuild@latest
 	gobuild get -sum 0N7e6zxGtHCObqNBDA_mXKv7-A9M -target linux/amd64 -goversion go1.14.1 github.com/mjl-/gobuild@v0.0.8
 
 # Details

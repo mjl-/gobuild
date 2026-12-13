@@ -11,7 +11,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/mjl-/gobuild/internal/atime"
+	"code.gobuilds.org/gobuild/internal/atime"
 )
 
 // Total size of the binaries (sum of the sizes of the gzipped binary files) in the

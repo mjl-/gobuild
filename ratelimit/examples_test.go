@@ -5,7 +5,7 @@ import (
 	"net"
 	"time"
 
-	"github.com/mjl-/gobuild/ratelimit"
+	"code.gobuilds.org/gobuild/ratelimit"
 )
 
 func ExampleLimiter() {

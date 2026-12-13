@@ -42,8 +42,8 @@ import (
 	"xmjl.nl/bstore"
 	"xmjl.nl/sconf"
 
-	"github.com/mjl-/gobuild/internal/sumdb"
-	"github.com/mjl-/gobuild/ratelimit"
+	"code.gobuilds.org/gobuild/internal/sumdb"
+	"code.gobuilds.org/gobuild/ratelimit"
 )
 
 var (
@@ -242,7 +242,7 @@ type Result struct {
 	ID int64
 
 	// See type buildSpec.
-	Mod       string `bstore:"unique Mod+Version+Dir+Goos+Goarch+Goversion+Stripped"` // E.g. github.com/mjl-/gobuild. Never starts or ends with slash, and is never empty.
+	Mod       string `bstore:"unique Mod+Version+Dir+Goos+Goarch+Goversion+Stripped"` // E.g. code.gobuilds.org/gobuild. Never starts or ends with slash, and is never empty.
 	Version   string
 	Dir       string // Always starts with slash. Never ends with slash unless "/".
 	Goos      string
