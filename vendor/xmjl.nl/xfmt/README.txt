@@ -2,7 +2,7 @@ xfmt formats long lines, playing nice with text in code.
 
 To install:
 
-	go get github.com/mjl-/xfmt/cmd/xfmt
+	go get xmjl.nl/xfmt/cmd/xfmt
 
 Xfmt reads from stdin, writes formatted output to stdout.
 

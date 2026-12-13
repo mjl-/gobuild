@@ -10,7 +10,7 @@ import (
 
 	"golang.org/x/mod/sumdb/tlog"
 
-	"github.com/mjl-/bstore"
+	"xmjl.nl/bstore"
 )
 
 var addSumMutex sync.Mutex

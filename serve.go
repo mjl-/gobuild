@@ -33,15 +33,17 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/mjl-/gobuild/internal/sumdb"
-	"github.com/mjl-/gobuild/ratelimit"
-
-	"github.com/mjl-/bstore"
-	"github.com/mjl-/sconf"
-	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"golang.org/x/crypto/acme/autocert"
 	"golang.org/x/mod/sumdb/note"
 	"golang.org/x/mod/sumdb/tlog"
+
+	"github.com/prometheus/client_golang/prometheus/promhttp"
+
+	"xmjl.nl/bstore"
+	"xmjl.nl/sconf"
+
+	"github.com/mjl-/gobuild/internal/sumdb"
+	"github.com/mjl-/gobuild/ratelimit"
 )
 
 var (

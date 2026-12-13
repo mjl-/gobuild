@@ -8,7 +8,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/mjl-/bstore"
+	"xmjl.nl/bstore"
 )
 
 // handleBadClient is called for builds triggered through the web interface (not

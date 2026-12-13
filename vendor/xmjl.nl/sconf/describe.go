@@ -9,7 +9,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/mjl-/xfmt"
+	"xmjl.nl/xfmt"
 )
 
 var errNoElem = errors.New("no elements")

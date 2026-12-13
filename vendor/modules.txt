@@ -44,18 +44,6 @@ github.com/cloudflare/circl/sign/ed25519
 github.com/cloudflare/circl/sign/ed448
 # github.com/kr/text v0.2.0
 ## explicit
-# github.com/mjl-/bstore v0.0.11
-## explicit; go 1.23.0
-github.com/mjl-/bstore
-# github.com/mjl-/goreleases v0.0.7
-## explicit; go 1.25.0
-github.com/mjl-/goreleases
-# github.com/mjl-/sconf v0.0.8
-## explicit; go 1.12
-github.com/mjl-/sconf
-# github.com/mjl-/xfmt v0.0.2
-## explicit; go 1.12
-github.com/mjl-/xfmt
 # github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822
 ## explicit
 github.com/munnerz/goautoneg
@@ -80,8 +68,8 @@ github.com/prometheus/common/model
 github.com/prometheus/procfs
 github.com/prometheus/procfs/internal/fs
 github.com/prometheus/procfs/internal/util
-# go.etcd.io/bbolt v1.3.12
-## explicit; go 1.23
+# go.etcd.io/bbolt v1.3.13
+## explicit; go 1.26.0
 go.etcd.io/bbolt
 # go.yaml.in/yaml/v2 v2.4.2
 ## explicit; go 1.15
@@ -149,3 +137,15 @@ google.golang.org/protobuf/reflect/protoregistry
 google.golang.org/protobuf/runtime/protoiface
 google.golang.org/protobuf/runtime/protoimpl
 google.golang.org/protobuf/types/known/timestamppb
+# xmjl.nl/bstore v0.0.12
+## explicit; go 1.26.0
+xmjl.nl/bstore
+# xmjl.nl/goreleases v0.0.8
+## explicit; go 1.25.0
+xmjl.nl/goreleases
+# xmjl.nl/sconf v0.0.9
+## explicit; go 1.12
+xmjl.nl/sconf
+# xmjl.nl/xfmt v0.0.3
+## explicit; go 1.12
+xmjl.nl/xfmt

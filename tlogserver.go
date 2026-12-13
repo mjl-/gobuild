@@ -10,13 +10,14 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/mjl-/gobuild/internal/sumdb"
-
-	"github.com/mjl-/bstore"
-
 	"github.com/prometheus/client_golang/prometheus"
+
 	"golang.org/x/mod/sumdb/note"
 	"golang.org/x/mod/sumdb/tlog"
+
+	"xmjl.nl/bstore"
+
+	"github.com/mjl-/gobuild/internal/sumdb"
 )
 
 type serverOps struct {

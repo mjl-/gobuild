@@ -8,14 +8,14 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
 
-	"github.com/mjl-/goreleases"
-	"slices"
+	"xmjl.nl/goreleases"
 )
 
 type goVersion struct {

@@ -16,7 +16,7 @@ import (
 	"golang.org/x/mod/module"
 	"golang.org/x/mod/semver"
 
-	"github.com/mjl-/bstore"
+	"xmjl.nl/bstore"
 )
 
 // todo: handle errors

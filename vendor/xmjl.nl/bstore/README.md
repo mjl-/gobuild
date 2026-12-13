@@ -4,7 +4,7 @@ management based on Go types and struct tags, and a query API.
 
 Documentation:
 
-https://pkg.go.dev/github.com/mjl-/bstore
+https://pkg.go.dev/xmjl.nl/bstore
 
 MIT-licensed
 

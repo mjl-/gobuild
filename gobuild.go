@@ -18,7 +18,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/mjl-/bstore"
+	"xmjl.nl/bstore"
 )
 
 // errTempFailure indicates a build failure has some temporary/transient reason,

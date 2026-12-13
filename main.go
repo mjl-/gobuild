@@ -13,8 +13,9 @@ import (
 	"os"
 	"strings"
 
-	"github.com/mjl-/sconf"
 	"golang.org/x/mod/sumdb/note"
+
+	"xmjl.nl/sconf"
 
 	"github.com/mjl-/gobuild/internal/goproxy"
 	"github.com/mjl-/gobuild/internal/httpsproxy"
