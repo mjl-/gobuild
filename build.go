@@ -55,39 +55,10 @@ func serveBuild(w http.ResponseWriter, r *http.Request, req request) {
 	ctx := r.Context()
 	log := logger(ctx)
 
-	var resolvedLatest bool
-	nreq := req
-
-	// Resolve "latest" goversion with a redirect.
-	if req.Goversion == "latest" {
-		if newestAllowed, _, _ := listSDK(context.WithoutCancel(ctx)); newestAllowed == "" {
-			failf(w, r, "no supported go toolchains available: %w", errServer)
-			return
-		} else {
-			nreq.Goversion = newestAllowed
-			resolvedLatest = true
-		}
-	}
-
-	// Resolve "latest" module version with a redirect.
-	if req.Version == "latest" {
-		if info, err := resolveModuleVersion(ctx, req.Mod, req.Version); err != nil {
-			failf(w, r, "resolving latest for module: %w", err)
-			return
-		} else {
-			nreq.Version = info.Version
-			resolvedLatest = true
-		}
-	}
-
-	if resolvedLatest {
-		http.Redirect(w, r, nreq.link(), http.StatusTemporaryRedirect)
-		return
-	}
-
-	// See if we have a completed build, and handle it.
-	if result, record, _, err := (serverOps{}).lookupResult(ctx, req.buildSpec); err != nil {
-		failf(w, r, "%w: lookup record: %w", errServer, err)
+	// If we have a result for this request, we have enough for a response.
+	result, record, _, err := (serverOps{}).lookupResult(ctx, req.buildSpec)
+	if err != nil {
+		failf(w, r, "%w: resolving module version: %w", errServer, err)
 		return
 	} else if record != nil {
 		// Redirect to the permanent URLs that include the hash.
@@ -115,6 +86,35 @@ func serveBuild(w http.ResponseWriter, r *http.Request, req request) {
 		default:
 			failf(w, r, "build failed, see index page for details")
 		}
+		return
+	}
+
+	// Try resolving the module version. It could be a git hash.
+	info, err := resolveModuleVersion(ctx, req.Mod, req.Version)
+	if err != nil {
+		failf(w, r, "resolving module version: %w", err)
+		return
+	}
+	var resolved bool
+	if req.Version != info.Version {
+		req.Version = info.Version
+		resolved = true
+	}
+
+	// Resolve "latest" go version.
+	if req.Goversion == "latest" {
+		// Resolve "latest" goversion with a redirect.
+		if newestAllowed, _, _ := listSDK(context.WithoutCancel(ctx)); newestAllowed == "" {
+			failf(w, r, "no supported go toolchains available: %w", errServer)
+			return
+		} else {
+			req.Goversion = newestAllowed
+			resolved = true
+		}
+	}
+
+	if resolved {
+		http.Redirect(w, r, req.link(), http.StatusTemporaryRedirect)
 		return
 	}
 

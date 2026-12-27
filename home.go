@@ -176,38 +176,14 @@ func serveSpec(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// If we have a result for this request, don't look up the module version, which
-	// involves executing a command.
-	result, _, _, err := (serverOps{}).lookupResult(ctx, req.buildSpec)
-	if err != nil {
-		failf(w, r, "%w: resolving module version: %w", errServer, err)
+	if req.Sum != nil {
+		defer observePage("result "+req.Page.String(), time.Now())
+		serveResult(w, r, req)
 		return
 	}
-	if result == nil {
-		// Try resolving the module version. It could be a git hash.
-		info, err := resolveModuleVersion(ctx, req.Mod, req.Version)
-		if err != nil {
-			failf(w, r, "resolving module version: %w", err)
-			return
-		}
-		if req.Version != info.Version {
-			req.Version = info.Version
-			http.Redirect(w, r, req.link(), http.StatusTemporaryRedirect)
-			req.link()
-			return
-		}
-	}
 
-	what := "build"
-	if req.Sum != nil {
-		what = "result"
-	}
-	defer observePage(what+" "+req.Page.String(), time.Now())
-	if req.Sum == nil {
-		serveBuild(w, r, req)
-	} else {
-		serveResult(w, r, req)
-	}
+	defer observePage("build "+req.Page.String(), time.Now())
+	serveBuild(w, r, req)
 }
 
 func checkAllowedRespond(ctx context.Context, w http.ResponseWriter, module string) bool {
