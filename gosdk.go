@@ -195,6 +195,32 @@ func initSDK() {
 	sdk.fetch.status = map[string]error{}
 }
 
+func allowedNewBuildGoVersion(goversion string) bool {
+	if config.SDKVersionsNewBuild == nil {
+		return true
+	}
+	sdk.Lock()
+	defer sdk.Unlock()
+	if config.SDKVersionsNewBuild.Supported && sdkIsSupported(goversion) {
+		return true
+	}
+	if !config.SDKVersionsNewBuild.Next {
+		return false
+	}
+	if len(sdk.supportedList) == 0 {
+		return false
+	}
+	v, err := parseGoVersion(sdk.supportedList[0])
+	if err != nil {
+		return true
+	}
+	rv, err := parseGoVersion(goversion)
+	if err != nil {
+		return false
+	}
+	return rv.num() > v.num()
+}
+
 // Lock must be held by caller.
 func sdkIsSupported(goversion string) bool {
 	return slices.Contains(sdk.supportedList, goversion)

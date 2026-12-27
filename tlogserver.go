@@ -205,6 +205,12 @@ func (s serverOps) lookupBuild(ctx context.Context, bs buildSpec, r *http.Reques
 	// endpoint keeps automated downloads, e.g. of updates, working from networks that
 	// may also host bad crawlers.
 
+	// Check we are doing new builds for the requested Go toolchain.
+	if !allowedNewBuildGoVersion(bs.Goversion) {
+		logger(ctx).Info("build rejected, go version too old for new build", "buildspec", bs)
+		return -1, os.ErrNotExist
+	}
+
 	// Attempt to build.
 	if err := prepareBuild(ctx, bs); err != nil {
 		if errors.Is(err, errBadGoversion) || errors.Is(err, os.ErrNotExist) || errors.Is(err, errNotExist) || errors.Is(err, errBadModule) || errors.Is(err, errBadVersion) {

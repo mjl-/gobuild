@@ -140,6 +140,11 @@ func serveBuild(w http.ResponseWriter, r *http.Request, req request) {
 		return
 	}
 
+	if !allowedNewBuildGoVersion(req.buildSpec.Goversion) {
+		statusfail(ctx, http.StatusUnprocessableEntity, w, "requested build does not yet exist, and the requested go toolchain is too old for new builds (likely only latest supported and possibly release candidates are allowed); try again with a different go toolchain")
+		return
+	}
+
 	// The html page used to have links to "log" and "dl" endpoints. They are still
 	// loading these. We don't want to trigger builds for them.
 	// Note: we will still trigger builds for pageDownload, pageDownloadGz and
