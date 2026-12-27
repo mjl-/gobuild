@@ -47,7 +47,8 @@ import (
 )
 
 var (
-	database *bstore.DB
+	database      *bstore.DB // For tlog and results.
+	databaseCache *bstore.DB // For module+version+package cache.
 
 	// Set to absolute paths: the config file can have relative paths.
 	workdir    string
@@ -319,6 +320,16 @@ type TreeHash struct {
 	Sum tlog.Hash
 }
 
+// ModuleVersionPackage is a known combination of module, version, package, as
+// previously seen when returning an index page for a build. It is only used in the
+// cache database file.
+type ModuleVersionPackage struct {
+	ID      int64
+	Module  string `bstore:"nonzero,unique Module+Version+Package"`
+	Version string `bstore:"nonzero"`
+	Package string `bstore:"nonzero"`
+}
+
 var (
 	//go:embed favicon.png
 	fileFaviconPng []byte
@@ -564,6 +575,8 @@ func serve(args []string) {
 	} else {
 		mustOpenDB(acceptCtx)
 	}
+
+	mustOpenDBCache(acceptCtx)
 
 	// Verify the most recent additions to the records & hashes files are consistent.
 	if recordCount, err := verifySumState(shutdownCtx); err != nil {
@@ -990,6 +1003,16 @@ func mustOpenDB(ctx context.Context) {
 	database, err = bstore.Open(ctx, p, &bstore.Options{Timeout: 5 * time.Second}, Result{}, BuildLog{}, TreeRecord{}, TreeHash{})
 	if err != nil {
 		slog.Error("open database", "err", err, "path", p)
+		os.Exit(1)
+	}
+}
+
+func mustOpenDBCache(ctx context.Context) {
+	p := filepath.Join(config.DataDir, "cache.db")
+	var err error
+	databaseCache, err = bstore.Open(ctx, p, &bstore.Options{Timeout: 5 * time.Second}, ModuleVersionPackage{})
+	if err != nil {
+		slog.Error("open cache database", "err", err, "path", p)
 		os.Exit(1)
 	}
 }

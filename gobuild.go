@@ -47,6 +47,13 @@ func prepareBuild(ctx context.Context, bs buildSpec) error {
 		return err
 	}
 
+	// If we know the module+version+package exists, we'll return without executing any commands.
+	if _, err := bstore.QueryDB[ModuleVersionPackage](ctx, databaseCache).FilterNonzero(ModuleVersionPackage{0, bs.Mod, bs.Version, bs.Dir}).Get(); err == nil {
+		return nil
+	} else if err != bstore.ErrAbsent {
+		return err
+	}
+
 	cmdDir, err := newCommandDir(ctx, "preparebuild")
 	if err != nil {
 		return err
@@ -85,6 +92,11 @@ func prepareBuild(ctx context.Context, bs buildSpec) error {
 	} else if string(nameOutput) != "main\n" {
 		metricNotMainErrors.Inc()
 		return fmt.Errorf("package main %w, building would not result in executable binary (package %s)", errNotExist, strings.TrimRight(string(nameOutput), "\n"))
+	}
+
+	modverspkg := ModuleVersionPackage{0, bs.Mod, bs.Version, bs.Dir}
+	if err := databaseCache.Insert(context.WithoutCancel(ctx), &modverspkg); err != nil {
+		logger(ctx).Error("inserting module/version/package into cache database", "err", err, "modverspkg", modverspkg)
 	}
 
 	return nil
