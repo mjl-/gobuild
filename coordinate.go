@@ -61,11 +61,12 @@ type buildUpdate struct {
 }
 
 type buildRequest struct {
-	bs     buildSpec
-	exp    *BuildResult // If non-empty, we are rebuilding a binary that was cleaned up. The resulting sum must be the same.
-	eventc chan buildUpdate
-	remote netip.Addr
-	log    *slog.Logger
+	bs          buildSpec
+	exp         *BuildResult // If non-empty, we are rebuilding a binary that was cleaned up. The resulting sum must be the same.
+	eventc      chan buildUpdate
+	remote      netip.Addr
+	isRecompile bool
+	log         *slog.Logger
 }
 
 type buildUnregister struct {
@@ -87,8 +88,8 @@ var coordinate = struct {
 	make(chan chan coordinatorState),
 }
 
-func registerBuild(log *slog.Logger, bs buildSpec, exp *BuildResult, eventc chan buildUpdate, remote netip.Addr) {
-	coordinate.register <- buildRequest{bs, exp, eventc, remote, log}
+func registerBuild(log *slog.Logger, bs buildSpec, exp *BuildResult, eventc chan buildUpdate, remote netip.Addr, isRecompile bool) {
+	coordinate.register <- buildRequest{bs, exp, eventc, remote, isRecompile, log}
 }
 
 func unregisterBuild(bs buildSpec, eventc chan buildUpdate) {
@@ -109,7 +110,8 @@ type wipBuild struct {
 	// finished, and give all listeners the concluding update.
 	final *buildUpdate
 
-	initiator netip.Addr
+	initiator   netip.Addr
+	isRecompile bool // Whether this is for recreating a binary that isn't in the cache.
 }
 
 func coordinateBuilds(ctx context.Context) {
@@ -204,7 +206,7 @@ func coordinateBuilds(ctx context.Context) {
 		case reg := <-coordinate.register:
 			b, ok := builds[reg.bs]
 			if !ok {
-				b = &wipBuild{nil, time.Now(), nil, nil, reg.remote}
+				b = &wipBuild{nil, time.Now(), nil, nil, reg.remote, reg.isRecompile}
 				builds[reg.bs] = b
 
 				// We may have just finished a build. Before starting any new work, try reading a result.

@@ -657,14 +657,15 @@ func serve(args []string) {
 
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		type elem struct {
-			bs        buildSpec
-			added     time.Time
-			started   *time.Time
-			initiator netip.Addr
+			bs          buildSpec
+			added       time.Time
+			started     *time.Time
+			initiator   netip.Addr
+			isRecompile bool
 		}
 		var l []elem
 		for bs, b := range state.builds {
-			l = append(l, elem{bs, b.added, b.started, b.initiator})
+			l = append(l, elem{bs, b.added, b.started, b.initiator, b.isRecompile})
 		}
 		slices.SortFunc(l, func(a, b elem) int {
 			if a.added.Before(b.added) {
@@ -672,9 +673,9 @@ func serve(args []string) {
 			}
 			return 1
 		})
-		fmt.Fprintf(w, "# buildspec, added, started, initiator\n")
+		fmt.Fprintf(w, "# buildspec, added, started, initiator, is recompile\n")
 		for _, e := range l {
-			fmt.Fprintf(w, "%s\t%v\t%v\t%s\n", e.bs.String(), e.added, e.started, e.initiator.String())
+			fmt.Fprintf(w, "%s\t%v\t%v\t%s\t%v\n", e.bs.String(), e.added, e.started, e.initiator.String(), e.isRecompile)
 		}
 	})
 	http.HandleFunc("GET /buildfailures", func(w http.ResponseWriter, r *http.Request) {

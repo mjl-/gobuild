@@ -38,7 +38,7 @@ func serveResult(w http.ResponseWriter, r *http.Request, req request) {
 			exp = &BuildResult{*result, *treeRecord}
 		}
 		eventc := make(chan buildUpdate, 100)
-		registerBuild(logger(ctx), req.buildSpec, exp, eventc, remoteIP(r))
+		registerBuild(logger(ctx), req.buildSpec, exp, eventc, remoteIP(r), true)
 		defer unregisterBuild(req.buildSpec, eventc)
 
 	loop:

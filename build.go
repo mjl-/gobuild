@@ -192,7 +192,7 @@ func serveBuild(w http.ResponseWriter, r *http.Request, req request) {
 	}
 
 	eventc := make(chan buildUpdate, 100)
-	registerBuild(logger(ctx), req.buildSpec, nil, eventc, remoteIP(r))
+	registerBuild(logger(ctx), req.buildSpec, nil, eventc, remoteIP(r), false)
 	defer unregisterBuild(req.buildSpec, eventc)
 
 	switch req.Page {

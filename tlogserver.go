@@ -220,7 +220,7 @@ func (s serverOps) lookupBuild(ctx context.Context, bs buildSpec, r *http.Reques
 	}
 
 	eventc := make(chan buildUpdate, 100)
-	registerBuild(logger(ctx), bs, nil, eventc, remoteIP(r))
+	registerBuild(logger(ctx), bs, nil, eventc, remoteIP(r), false)
 	defer unregisterBuild(bs, eventc)
 
 	for {
