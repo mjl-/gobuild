@@ -37,6 +37,7 @@ func registerGobuildMetrics() *prometheus.Registry {
 		metricBuildTotal,
 		metricBuildErrors,
 		metricBuildErrorsUnknownReason,
+		metricRecompile,
 		metricRecompileMismatch,
 		metricVerifyDuration,
 		metricVerifyErrors,
