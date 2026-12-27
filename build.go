@@ -51,6 +51,23 @@ func handleBadClient(w http.ResponseWriter, r *http.Request, bs buildSpec) bool 
 	return false
 }
 
+func setLatestCookie(w http.ResponseWriter) {
+	c := http.Cookie{
+		Name:     "latest",
+		Value:    "y",
+		Path:     "/",
+		MaxAge:   5,
+		HttpOnly: true,
+		SameSite: http.SameSiteStrictMode,
+	}
+	http.SetCookie(w, &c)
+}
+
+func hasLatestCookie(r *http.Request) bool {
+	c, _ := r.Cookie("latest")
+	return c != nil && c.Value == "y"
+}
+
 func serveBuild(w http.ResponseWriter, r *http.Request, req request) {
 	ctx := r.Context()
 	log := logger(ctx)
@@ -114,6 +131,7 @@ func serveBuild(w http.ResponseWriter, r *http.Request, req request) {
 	}
 
 	if resolved {
+		setLatestCookie(w)
 		http.Redirect(w, r, req.link(), http.StatusTemporaryRedirect)
 		return
 	}
@@ -136,6 +154,21 @@ func serveBuild(w http.ResponseWriter, r *http.Request, req request) {
 	// the checks above and below. This isn't a problem: preparing a build never hurts,
 	// and builds go through the coordinator, which always first checks if a build has
 	// completed.
+
+	// Crawlers have been overloading the public service. They trigger many
+	// "prepareBuild" calls, but then cancel the request after a while. Still
+	// causing load, but not making any progress. So optionally wait for a bit for such
+	// requests before doing anything. If they've gone, at least we haven't done much
+	// work yet. If the request was a redirect after resolving "latest" (go module or
+	// go version), we do build immediately, it's likely an actual user following a
+	// download link.
+	if req.Page == pageIndex && config.WaitBeforeWork > 0 && !hasLatestCookie(r) {
+		select {
+		case <-ctx.Done():
+			failf(w, r, "waiting before doing work: %w", ctx.Err())
+		case <-time.After(config.WaitBeforeWork):
+		}
+	}
 
 	// We always immediately attempt to get the files for a build. This checks with the
 	// goproxy that the module and package exist, and seems like it has a chance to

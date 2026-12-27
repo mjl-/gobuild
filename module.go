@@ -62,7 +62,10 @@ func serveModules(w http.ResponseWriter, r *http.Request) {
 	} else if len(mainDirs) == 0 {
 		failf(w, r, "no main packages in module")
 		return
-	} else if len(mainDirs) == 1 {
+	}
+
+	setLatestCookie(w)
+	if len(mainDirs) == 1 {
 		bs.Dir = "/" + filepath.ToSlash(mainDirs[0])
 		link := request{bs, nil, pageIndex}.link()
 		http.Redirect(w, r, link, http.StatusTemporaryRedirect)

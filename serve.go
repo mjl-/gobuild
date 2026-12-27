@@ -88,6 +88,7 @@ var (
 		"",
 		0,
 		Ratelimit{false},
+		0,
 		5 * time.Second,
 		0,
 		&slog.LevelVar{},
@@ -158,6 +159,7 @@ type Config struct {
 	BinaryCacheSizeMax           string          `sconf:"optional" sconf-doc:"Maximum size of the cache with built binaries. When adding a new binary would go over the size, binaries with the oldest access time are removed to stay under 90% of the maximum size. Value must end in MB or GB. The actual total size occupied by the binaries can temporarily exceed the configured maximum size. Can not be used with CleanupBinariesAccessTimeAge."`
 	CleanupBinariesAccessTimeAge time.Duration   `sconf:"optional" sconf-doc:"Remove build result binaries with an access time longer this duration ago, if > 0. Binaries will be rebuilt, and verified to match the expected sum, when requested again. Can not be used with BinaryCacheSizeMax."`
 	Ratelimit                    Ratelimit       `sconf:"optional" sconf-doc:"Requests for builds (compilation) through the web pages can be rate limited to prevent overloading the server. The lookups through the /tlog endpoints are not affected."`
+	WaitBeforeWork               time.Duration   `sconf:"optional" sconf-doc:"Number of seconds to wait before starting work (on a build index page only currently). Many crawlers have a short request timeout. By outwaiting them, they haven't caused us to do any work before they abort on their own."`
 	ShutdownTimeout              time.Duration   `sconf:"optional" sconf-doc:"Maximum time to wait for all connections to finish during shutdown."`
 
 	binaryCacheSizeMax int64 // Active if > 0.
