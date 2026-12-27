@@ -143,8 +143,8 @@ xmjl.nl/bstore
 # xmjl.nl/goreleases v0.0.8
 ## explicit; go 1.25.0
 xmjl.nl/goreleases
-# xmjl.nl/sconf v0.0.9
-## explicit; go 1.12
+# xmjl.nl/sconf v0.0.10
+## explicit; go 1.18
 xmjl.nl/sconf
 # xmjl.nl/xfmt v0.0.3
 ## explicit; go 1.12

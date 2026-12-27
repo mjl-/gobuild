@@ -8,7 +8,7 @@ require (
 	golang.org/x/mod v0.43.0
 	xmjl.nl/bstore v0.0.12
 	xmjl.nl/goreleases v0.0.8
-	xmjl.nl/sconf v0.0.9
+	xmjl.nl/sconf v0.0.10
 )
 
 require (
