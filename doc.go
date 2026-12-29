@@ -83,7 +83,10 @@ don't have a Go compiler installed.
 Simplify your software release process: You no longer need to cross compile for
 many architectures and upload binaries to a release page. You never forget a
 GOOS/GOARCH target. Just link to the build URL for your module and binaries will
-be created on demand.
+be created on demand. Use the "gobuild setup" command to configure a gobuild
+instance that only builds binaries for your project while verifying them against
+the gobuilds.org service, e.g. "gobuild setup builds.example.org
+github.com/example/project".
 
 Binaries for the most recent Go toolchain: Go binaries include the runtime and
 standard library of the Go toolchain used to compile, including bugs. Gobuild
@@ -113,35 +116,46 @@ with. A nice way of continuously verifying that a gobuild instance, such as
 gobuilds.org, is behaving correctly is to set up your own gobuild instance that
 uses gobuilds.org as URL to verify builds against.
 
-Gobuild will build binaries with different (typically newer) Go toolchains than
-an author has tested their software with. So those binary are essentially
-untested. This may cause bugs. However, point releases typically contains only
-stability/security fixes that don't normally cause issues and are desired. The
-Go 1 compatibility promise means code will typically work as intended with new
-Go toolchain versions. But an author can always link to a build with a specific
-Go toolchain version. A user simply has the additional option to download a
-build by a newer Go toolchain version.
+Gobuild will typically build binaries with the most recent supported Go
+toolchains, these may be newer than what the software was tested with. The
+resulting binaries should be considered untested to a some degree. However,
+point releases typically contain only stability/security fixes that don't
+normally cause issues and are desired. The Go 1 compatibility promise means
+code will typically work as intended with new Go toolchain versions. An author
+can always link to a build with a specific Go toolchain version. A user simply
+has the additional option to download a build by a newer Go toolchain version.
 
 # Running
 
 Gobuild should work on all platforms for which you can download a Go toolchain
 on https://go.dev/dl/, including Linux, macOS, BSDs, Windows.
 
-Start gobuild by running:
+To setup gobuild with a signer key "build.example.com" (where you will host it)
+and doing builds only for you own project with source code hosted at
+"github.com/example/project":
 
-	gobuild serve
+	gobuild setup build.example.com github.com/example/project
 
-You can optionally pass a configuration file. Create an example config file
-with:
+Now start gobuild (or the generated systemd service file gobuild.service when
+on linux) and connect to http://localhost:8000 (make it public through a
+reverse proxy):
 
-	gobuild config >gobuild.conf
-
-Test it with:
-
-	gobuild testconfig gobuild.conf
+	gobuild serve gobuild.conf
 
 By default, build results and sumdb files are stored in ./data, $HOME is set to
 ./home during builds and Go toolchains are installed in ./sdk.
+
+## Manual configuration
+
+You configure also gobuild manually.
+
+Create an example config file:
+
+	gobuild config >gobuild.conf
+
+Inspect and adjust the config file. Test it with:
+
+	gobuild testconfig gobuild.conf
 
 You can configure your own signer key for your transparency log. Create new keys with:
 
@@ -150,9 +164,10 @@ You can configure your own signer key for your transparency log. Create new keys
 Now configure the signer key in the config file. And run "gobuild get" with the
 -verifierkey flag.
 
-Keep security in mind when offering public access to your gobuild instance.
-Run gobuild in a locked down environment, with restricted system access (files,
-network, processes, kernel features), possibly through systemd or with
+Keep security in mind when offering public access to a gobuild instance that
+builds any (untrusted) source code and/or any historic go toolchain. In such
+cases, run gobuild in a locked down environment, with restricted system access
+(files, network, processes, kernel features), possibly through systemd or with
 containers.
 
 You could make all outgoing network traffic go through an HTTPS proxy by

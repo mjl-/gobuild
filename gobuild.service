@@ -1,0 +1,48 @@
+[Unit]
+Description=gobuild
+After=network.target
+
+[Service]
+Environment=TZ=
+UMask=0007
+Restart=always
+LimitNOFILE=65536
+SyslogIdentifier=gobuild
+SyslogFacility=local0
+WorkingDirectory=/home/gobuild
+ExecStart=/home/gobuild/gobuild serve -listen-http 127.0.0.1:8000 -listen-admin 127.0.0.1:8001 -trusted-proxy-ips 127.0.0.0/8,::/96 gobuild.conf
+
+User=gobuild
+Group=gobuild
+
+PrivateDevices=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ReadWritePaths=/home/gobuild/data /home/gobuild/sdk /home/gobuild/home
+ProtectControlGroups=yes
+AmbientCapabilities=CAP_NET_BIND_SERVICE CAP_SETUID CAP_SETGID CAP_KILL CAP_CHOWN CAP_FOWNER
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE CAP_SETUID CAP_SETGID CAP_KILL CAP_CHOWN CAP_FOWNER
+RestrictAddressFamilies=AF_INET AF_INET6
+
+RestrictRealtime=yes
+RemoveIPC=yes
+ProtectKernelModules=yes
+MemoryDenyWriteExecute=yes
+DevicePolicy=closed
+SystemCallArchitectures=native
+
+ProtectKernelTunables=yes
+
+RestrictNamespaces=yes
+
+SystemCallFilter=@system-service
+ProtectProc=invisible
+ProtectHostname=yes
+ProtectClock=yes
+ProtectKernelLogs=yes
+
+# does not work with setgid directories.
+#RestrictSUIDSGID=yes
+
+[Install]
+WantedBy=multi-user.target
