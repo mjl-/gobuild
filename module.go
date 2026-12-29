@@ -48,7 +48,7 @@ func serveModules(w http.ResponseWriter, r *http.Request) {
 
 	goos, goarch := autodetectTarget(r)
 
-	bs := buildSpec{mod, info.Version, "", goos, goarch, goversion.String(), false}
+	bs := buildSpec{mod, info.Version, "", goos, goarch, goversion.String(), config.ResolveStripped}
 
 	mainDirs, err := listMainPackages(ctx, cmdDir, modDir, goversion, gobin)
 	if err != nil {
