@@ -167,6 +167,7 @@ var sdk struct {
 	sync.Mutex
 	installed     map[string]struct{}
 	lastSupported time.Time // When last supported list was fetched. We normally fetch at most once per hour.
+	lastList      time.Time // When last full list of all toolchains was fetched. We allow once per minute.
 	supportedList []string  // List of latest supported releases, from https://go.dev/dl/?mode=json.
 	installedList []string  // List of all other installed releases.
 	lastUse       map[string]time.Time
@@ -385,11 +386,22 @@ func ensureSDK(ctx context.Context, goversion string) (goVersion, string, error)
 		return gv, "", err
 	}
 
-	rels, err := goreleases.ListAll()
-	if err != nil {
-		err = fmt.Errorf("%w: listing known releases: %v", errRemote, err)
-		sdk.fetch.status[goversion] = err
-		return goVersion{}, "", err
+	sdk.Lock()
+	var list bool
+	if time.Since(sdk.lastList) > time.Minute {
+		list = true
+		sdk.lastList = time.Now()
+	}
+	sdk.Unlock()
+
+	var rels []goreleases.Release
+	if list {
+		rels, err = goreleases.ListAll()
+		if err != nil {
+			err = fmt.Errorf("%w: listing known releases: %v", errRemote, err)
+			sdk.fetch.status[goversion] = err
+			return goVersion{}, "", err
+		}
 	}
 	for _, rel := range rels {
 		if rel.Version != goversion {
@@ -455,7 +467,6 @@ func ensureSDK(ctx context.Context, goversion string) (goVersion, string, error)
 
 	// Release not found. It may be a future release. Don't mark it as
 	// tried-and-failed.
-	// We may want to ratelimit how often we ask...
 	return goVersion{}, "", fmt.Errorf("%w: no such version", errBadGoversion)
 }
 
