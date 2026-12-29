@@ -125,7 +125,8 @@ func serveSpec(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		if !checkAllowedRespond(ctx, w, r.URL.Path[1:]) {
+		if !moduleAllowed(r.URL.Path[1:]) {
+			statusfail(ctx, http.StatusNotFound, w, "404 - Module path not allowed")
 			return
 		}
 
@@ -172,7 +173,8 @@ func serveSpec(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "405 - Method Not Allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	if !checkAllowedRespond(ctx, w, req.Mod) {
+	if !moduleAllowed(req.Mod) {
+		statusfail(ctx, http.StatusNotFound, w, "404 - Module path not allowed")
 		return
 	}
 
@@ -186,15 +188,14 @@ func serveSpec(w http.ResponseWriter, r *http.Request) {
 	serveBuild(w, r, req)
 }
 
-func checkAllowedRespond(ctx context.Context, w http.ResponseWriter, module string) bool {
+func moduleAllowed(s string) bool {
 	if len(config.ModulePrefixes) == 0 {
 		return true
 	}
 	for _, prefix := range config.ModulePrefixes {
-		if strings.HasPrefix(module, prefix) {
+		if strings.HasPrefix(s, prefix) {
 			return true
 		}
 	}
-	statusfail(ctx, http.StatusForbidden, w, "403 - Module path not allowed")
 	return false
 }

@@ -394,8 +394,10 @@ func (v tidFmt) LogValue() slog.Value {
 var (
 	buildTemplate  = template.Must(template.New("build").Parse(buildHTML + baseHTML))
 	moduleTemplate = template.Must(template.New("module").Parse(moduleHTML + baseHTML))
-	homeTemplate   = template.Must(template.New("home").Parse(homeHTML + baseHTML))
-	errorTemplate  = template.Must(template.New("error").Parse(errorHTML))
+	homeTemplate   = template.Must(template.New("home").Funcs(map[string]any{
+		"moduleAllowed": moduleAllowed,
+	}).Parse(homeHTML + baseHTML))
+	errorTemplate = template.Must(template.New("error").Parse(errorHTML))
 )
 
 var errRemote = errors.New("remote")
