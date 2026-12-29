@@ -65,11 +65,11 @@ func serveIndex(w http.ResponseWriter, r *http.Request, bs buildSpec, result *Re
 
 	// If we restrict new builds to supported and/or next go versions, only make links
 	// to allowed go versions. Otherwise users will just get error pages.
-	allowedGoVersions := map[string]bool{}
+	allowedGoVersionsNewBuild := map[string]bool{}
 	if config.SDKVersionsNewBuild != nil {
 		if config.SDKVersionsNewBuild.Supported {
 			for _, v := range supported {
-				allowedGoVersions[v] = true
+				allowedGoVersionsNewBuild[v] = true
 			}
 		}
 		if config.SDKVersionsNewBuild.Next {
@@ -78,11 +78,33 @@ func serveIndex(w http.ResponseWriter, r *http.Request, bs buildSpec, result *Re
 				for _, v := range remaining {
 					rv, err := parseGoVersion(v)
 					if err == nil && rv.num() > nv.num() {
-						allowedGoVersions[v] = true
+						allowedGoVersionsNewBuild[v] = true
 					}
 				}
 			}
 		}
+	}
+
+	allowedGoVersionCache := map[string]bool{}
+	allowedGoVersion := func(goversion string) (ok bool) {
+		if r, have := allowedGoVersionCache[goversion]; have {
+			return r
+		}
+		defer func() {
+			allowedGoVersionCache[goversion] = ok
+		}()
+
+		if config.SDKVersionsNewBuild != nil && !allowedGoVersionsNewBuild[goversion] {
+			return false
+		}
+		if sdkVersionOldest == nil && sdkVersionStop == nil {
+			return true
+		}
+		xgv, err := parseGoVersion(goversion)
+		if err != nil {
+			return true
+		}
+		return (sdkVersionOldest == nil || xgv.num() >= sdkVersionOldest.num()) && (sdkVersionStop == nil || xgv.num() < sdkVersionStop.num())
 	}
 
 	type versionLink struct {
@@ -142,7 +164,7 @@ func serveIndex(w http.ResponseWriter, r *http.Request, bs buildSpec, result *Re
 				vbs.Version = s
 				sum := lookupSum(ctx, vbs)
 				p := request{vbs, sum, pageIndex}.link()
-				link := config.SDKVersionsNewBuild == nil || allowedGoVersions[bs.Goversion] || sum != nil || p == xlink
+				link := sum != nil || p == xlink || allowedGoVersion(bs.Goversion)
 				l = append(l, versionLink{s, p, sum, p == xlink, link})
 			}
 		}
@@ -184,7 +206,7 @@ func serveIndex(w http.ResponseWriter, r *http.Request, bs buildSpec, result *Re
 		gvbs.Goversion = goversion
 		sum := lookupSum(ctx, gvbs)
 		p := request{gvbs, sum, pageIndex}.link()
-		link := config.SDKVersionsNewBuild == nil || allowedGoVersions[goversion] || sum != nil || p == xlink
+		link := sum != nil || p == xlink || allowedGoVersion(goversion)
 		goversionLinks = append(goversionLinks, goversionLink{goversion, p, sum, true, p == xlink, link})
 	}
 	for _, goversion := range remaining {
@@ -192,7 +214,7 @@ func serveIndex(w http.ResponseWriter, r *http.Request, bs buildSpec, result *Re
 		gvbs.Goversion = goversion
 		sum := lookupSum(ctx, gvbs)
 		p := request{gvbs, sum, pageIndex}.link()
-		link := config.SDKVersionsNewBuild == nil || allowedGoVersions[goversion] || sum != nil || p == xlink
+		link := sum != nil || p == xlink || allowedGoVersion(goversion)
 		goversionLinks = append(goversionLinks, goversionLink{goversion, p, sum, false, p == xlink, link})
 	}
 
@@ -211,7 +233,7 @@ func serveIndex(w http.ResponseWriter, r *http.Request, bs buildSpec, result *Re
 		tbs.Goarch = target.Goarch
 		sum := lookupSum(ctx, tbs)
 		p := request{tbs, sum, pageIndex}.link()
-		link := config.SDKVersionsNewBuild == nil || allowedGoVersions[bs.Goversion] || sum != nil || p == xlink
+		link := sum != nil || p == xlink || allowedGoVersion(bs.Goversion)
 		targetLinks = append(targetLinks, targetLink{target.Goos, target.Goarch, p, sum, p == xlink, link})
 	}
 
@@ -229,7 +251,7 @@ func serveIndex(w http.ResponseWriter, r *http.Request, bs buildSpec, result *Re
 		vbs.Stripped = stripped
 		sum := lookupSum(ctx, vbs)
 		p := request{vbs, sum, pageIndex}.link()
-		link := config.SDKVersionsNewBuild == nil || allowedGoVersions[bs.Goversion] || sum != nil || p == xlink
+		link := sum != nil || p == xlink || allowedGoVersion(bs.Goversion)
 		variantLinks = append(variantLinks, variantLink{v, title, p, sum, p == xlink, link})
 	}
 	addVariant("default", "", false)
