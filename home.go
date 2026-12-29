@@ -75,6 +75,9 @@ func newSpecResponseWriter(w http.ResponseWriter, r *http.Request) *specResponse
 }
 
 func (w *specResponseWriter) Log(ctx context.Context) {
+	if w.Code == 0 {
+		w.Code = 499
+	}
 	logger(ctx).Info("http response", "method", w.Request.Method, "path", w.Request.URL.Path, "statuscode", w.Code, "duration", time.Since(w.Start))
 }
 
