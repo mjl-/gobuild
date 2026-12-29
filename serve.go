@@ -85,6 +85,7 @@ var (
 		"",
 		"",
 		nil,
+		false,
 		"",
 		nil,
 		"",
@@ -158,6 +159,7 @@ type Config struct {
 	SDKVersionOldest             string               `sconf:"optional" sconf-doc:"If set, the oldest Go toolchain version that we will builds for."`
 	SDKVersionStop               string               `sconf:"optional" sconf-doc:"If set, the (hypothetical) version (and beyond) of the Go toolchain that is not allowed for builds. Gobuild automatically downloads new SDKs. However, new Go toolchain versions may change behaviour which may cause binaries to no longer become reproducible with the flags gobuild uses to build. By refusing new versions, you have time to separately verify binaries with newer Go toolchains are still reproducible. Example: a version of go1.20 allows go1.18, go1.19, go1.19.1, but not go1.20, go1.21 or go2.0. Versions like go1.20rc1 are interpreted as go1.20, without rc1."`
 	SDKVersionsNewBuild          *SDKVersionsNewBuild `sconf:"optional" sconf-doc:"If set, new builds are restricted to more recent Go toolchains: the latest supported toolchains, and/or upcoming release candidates. Can be used to reduce load on servers due to crawlers, and reduce abuse of bugs in historic go toolchains."`
+	SDKCleanup                   bool                 `sconf:"optional" sconf-doc:"If set, older Go toolchains (that aren't 'supported' or 'next') are removed after an hour of not being used."`
 	InstanceNotesFile            string               `sconf:"optional" sconf-doc:"If set, a path to a plain text file with notes about this gobuild instance that is included on the main page."`
 	BadClients                   []ClientPattern      `sconf:"optional" sconf-doc:"Clients for which we won't start a new build. To prevent bad bots that ignore robots.txt from causing lots of builds."`
 	BinaryCacheSizeMax           string               `sconf:"optional" sconf-doc:"Maximum size of the cache with built binaries. When adding a new binary would go over the size, binaries with the oldest access time are removed to stay under 90% of the maximum size. Value must end in MB or GB. The actual total size occupied by the binaries can temporarily exceed the configured maximum size. Can not be used with CleanupBinariesAccessTimeAge."`
@@ -796,6 +798,10 @@ func serve(args []string) {
 		}
 		clearFailed(w, r, id)
 	})
+	http.HandleFunc("POST /cleanupsdks", func(w http.ResponseWriter, r *http.Request) {
+		cleanupSDKs(r.Context())
+		http.Redirect(w, r, "/", http.StatusSeeOther)
+	})
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /robots.txt", func(w http.ResponseWriter, r *http.Request) {
@@ -970,6 +976,19 @@ func serve(args []string) {
 			} else {
 				slog.Error("listen and serve on admin", "err", err)
 				os.Exit(1)
+			}
+		})
+	}
+
+	if config.SDKCleanup {
+		wgShutdown.Go(func() {
+			for {
+				select {
+				case <-time.After(time.Hour):
+					cleanupSDKs(acceptCtx)
+				case <-acceptCtx.Done():
+					return
+				}
 			}
 		})
 	}

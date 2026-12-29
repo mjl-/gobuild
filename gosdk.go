@@ -172,6 +172,7 @@ var sdk struct {
 	lastSupported time.Time // When last supported list was fetched. We normally fetch at most once per hour.
 	supportedList []string  // List of latest supported releases, from https://go.dev/dl/?mode=json.
 	installedList []string  // List of all other installed releases.
+	lastUse       map[string]time.Time
 
 	fetch struct {
 		sync.Mutex
@@ -181,6 +182,7 @@ var sdk struct {
 
 func initSDK() {
 	sdk.installed = map[string]struct{}{}
+	sdk.lastUse = map[string]time.Time{}
 	l, err := os.ReadDir(config.SDKDir)
 	if err != nil {
 		log.Fatalf("readdir sdk: %v", err)
@@ -358,6 +360,7 @@ func ensureSDK(ctx context.Context, goversion string) (goVersion, error) {
 	// See if this is an SDK we know we have installed.
 	sdk.Lock()
 	if _, ok := sdk.installed[goversion]; ok {
+		sdk.lastUse[goversion] = time.Now()
 		sdk.Unlock()
 		return gv, nil
 	}
@@ -435,6 +438,7 @@ func ensureSDK(ctx context.Context, goversion string) (goVersion, error) {
 				sdkUpdateList(ctx, supported)
 			}
 			sdk.installed[goversion] = struct{}{}
+			sdk.lastUse[goversion] = time.Now()
 			sdkUpdateInstalledList()
 		}
 		return gv, nil
@@ -471,4 +475,72 @@ func checkSDK(ctx context.Context, gobin, goversion string) error {
 		return err
 	}
 	return nil
+}
+
+func cleanupSDKs(ctx context.Context) {
+	for {
+		if !cleanupSDKSingle(ctx) {
+			return
+		}
+		if ctx.Err() != nil {
+			return
+		}
+	}
+}
+
+// cleanupSDKSingle attempts to remove a single old sdk. Returns true if a toolchain has been removed.
+func cleanupSDKSingle(ctx context.Context) bool {
+	sdk.Lock()
+	var unlock func()
+	unlock = func() {
+		sdk.Unlock()
+		unlock = func() {}
+	}
+	defer func() { unlock() }()
+
+	for _, gv := range sdk.installedList {
+		if slices.Contains(sdk.supportedList, gv) {
+			continue // We don't cleanup supported toolchains.
+		}
+		if time.Since(sdk.lastUse[gv]) < time.Hour {
+			continue // Used recently, keeping it.
+		}
+		if len(sdk.supportedList) == 0 {
+			continue // Should not happen.
+		}
+
+		// See if this is a "next" (release candidate) release. We'll keep all rc's this
+		// way, should be fine, will be cleaned up once the release candidate period is
+		// over.
+		if sv, err := parseGoVersion(sdk.supportedList[0]); err != nil {
+			continue // Ignore.
+		} else if v, err := parseGoVersion(gv); err != nil {
+			continue // Ignore.
+		} else if v.num() > sv.num() {
+			continue // Release candidate, keep.
+		}
+
+		logger(ctx).Info("cleaning up old go toolchain", "goversion", gv)
+
+		// We move away the sdk to a name so it won't be found again during startup ("go"
+		// prefix). Then we update our sdk state and quickly unlock. Then we remove while
+		// unlocked, that may take a while.
+		dsttmp := filepath.Join(config.SDKDir, "rmsdk-"+gv)
+		if err := os.Rename(filepath.Join(config.SDKDir, gv), dsttmp); err != nil {
+			logger(ctx).Error("renaming installed go toolchain to temporary dir before removing", "err", err)
+			return false
+		}
+		delete(sdk.installed, gv)
+		delete(sdk.lastUse, gv)
+		sdk.installedList = slices.DeleteFunc(sdk.installedList, func(s string) bool { return s == gv })
+		unlock()
+
+		if err := os.RemoveAll(dsttmp); err != nil {
+			logger(ctx).Error("removing installed go toolchain from temporary dir", "err", err, "dir", dsttmp)
+		} else {
+			logger(ctx).Info("cleaned up old go toolchain", "goversion", gv)
+		}
+		return true
+	}
+	return false
 }
