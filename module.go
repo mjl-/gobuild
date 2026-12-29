@@ -25,14 +25,9 @@ func serveModules(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	goversion, err := ensureMostRecentSDK(r.Context())
+	goversion, gobin, err := ensureMostRecentSDK(r.Context())
 	if err != nil {
 		failf(w, r, "ensuring most recent goversion: %w", err)
-		return
-	}
-	gobin, err := ensureGobin(goversion.String())
-	if err != nil {
-		failf(w, r, "%w", err)
 		return
 	}
 

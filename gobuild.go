@@ -26,25 +26,10 @@ import (
 // because builds can be canceled by a shutdown signal.
 var errTempFailure = errors.New("temporary failure")
 
-func ensureGobin(goversion string) (string, error) {
-	gobin := filepath.Join(config.SDKDir, goversion, "bin", "go"+goexe())
-	if !filepath.IsAbs(gobin) {
-		gobin = filepath.Join(workdir, gobin)
-	}
-	if _, err := os.Stat(gobin); err != nil {
-		return "", fmt.Errorf("unknown toolchain %q: %v", goversion, err)
-	}
-	return gobin, nil
-}
-
 func prepareBuild(ctx context.Context, bs buildSpec) error {
-	if _, err := ensureSDK(ctx, bs.Goversion); err != nil {
-		return fmt.Errorf("ensuring toolchain %q: %w", bs.Goversion, err)
-	}
-
-	gobin, err := ensureGobin(bs.Goversion)
+	_, gobin, err := ensureSDK(ctx, bs.Goversion)
 	if err != nil {
-		return err
+		return fmt.Errorf("ensuring toolchain %q: %w", bs.Goversion, err)
 	}
 
 	// If we know the module+version+package exists, we'll return without executing any commands.

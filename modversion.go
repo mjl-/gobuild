@@ -19,13 +19,9 @@ func resolveModuleVersion(ctx context.Context, mod, version string) (mv *modVers
 		metricGoproxyResolveVersionDuration.Observe(time.Since(t0).Seconds())
 	}()
 
-	goversion, err := ensureMostRecentSDK(ctx)
+	goversion, gobin, err := ensureMostRecentSDK(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("ensuring most recent toolchain while resolving module version: %v (%w)", err, errTempFailure)
-	}
-	gobin, err := ensureGobin(goversion.String())
-	if err != nil {
-		return nil, fmt.Errorf("ensuring go version is available while resolving module version: %v (%w)", err, errTempFailure)
 	}
 
 	cmdDir, err := newCommandDir(ctx, "resolvemodversion")

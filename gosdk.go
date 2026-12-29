@@ -258,15 +258,15 @@ func sdkUpdateInstalledList() {
 	sdk.installedList = l
 }
 
-func ensureMostRecentSDK(ctx context.Context) (goVersion, error) {
+func ensureMostRecentSDK(ctx context.Context) (goVersion, string, error) {
 	newestAllowed, _, _ := listSDK(context.WithoutCancel(ctx))
 	if newestAllowed == "" {
-		return goVersion{}, fmt.Errorf("%w: no supported go versions", errServer)
+		return goVersion{}, "", fmt.Errorf("%w: no supported go versions", errServer)
 	}
-	if gv, err := ensureSDK(ctx, newestAllowed); err != nil {
-		return goVersion{}, err
+	if gv, gobin, err := ensureSDK(ctx, newestAllowed); err != nil {
+		return goVersion{}, "", err
 	} else {
-		return gv, nil
+		return gv, gobin, nil
 	}
 }
 
@@ -342,16 +342,27 @@ func parseGoVersion(s string) (goVersion, error) {
 	return r, nil
 }
 
-func ensureSDK(ctx context.Context, goversion string) (goVersion, error) {
+func ensureGobin(goversion string) (string, error) {
+	gobin := filepath.Join(config.SDKDir, goversion, "bin", "go"+goexe())
+	if !filepath.IsAbs(gobin) {
+		gobin = filepath.Join(workdir, gobin)
+	}
+	if _, err := os.Stat(gobin); err != nil {
+		return "", fmt.Errorf("unknown toolchain %q: %v", goversion, err)
+	}
+	return gobin, nil
+}
+
+func ensureSDK(ctx context.Context, goversion string) (goVersion, string, error) {
 	gv, err := parseGoVersion(goversion)
 	if err != nil {
-		return goVersion{}, fmt.Errorf("%w: %s", errBadGoversion, err)
+		return goVersion{}, "", fmt.Errorf("%w: %s", errBadGoversion, err)
 	}
 	if sdkVersionOldest != nil && gv.num() < sdkVersionOldest.num() {
-		return goVersion{}, fmt.Errorf("%w: version older than %s not allowed by config", errBadGoversion, sdkVersionOldest.String())
+		return goVersion{}, "", fmt.Errorf("%w: version older than %s not allowed by config", errBadGoversion, sdkVersionOldest.String())
 	}
 	if sdkVersionStop != nil && gv.num() >= sdkVersionStop.num() {
-		return goVersion{}, fmt.Errorf("%w: version equal or newer than %s not allowed by config", errBadGoversion, sdkVersionStop.String())
+		return goVersion{}, "", fmt.Errorf("%w: version equal or newer than %s not allowed by config", errBadGoversion, sdkVersionStop.String())
 	}
 
 	// See if this is an SDK we know we have installed.
@@ -359,7 +370,8 @@ func ensureSDK(ctx context.Context, goversion string) (goVersion, error) {
 	if _, ok := sdk.installed[goversion]; ok {
 		sdk.lastUse[goversion] = time.Now()
 		sdk.Unlock()
-		return gv, nil
+		gobin, err := ensureGobin(goversion)
+		return gv, gobin, err
 	}
 	sdk.Unlock()
 
@@ -370,14 +382,14 @@ func ensureSDK(ctx context.Context, goversion string) (goVersion, error) {
 	sdk.fetch.Lock()
 	defer sdk.fetch.Unlock()
 	if err, ok := sdk.fetch.status[goversion]; ok {
-		return gv, err
+		return gv, "", err
 	}
 
 	rels, err := goreleases.ListAll()
 	if err != nil {
 		err = fmt.Errorf("%w: listing known releases: %v", errRemote, err)
 		sdk.fetch.status[goversion] = err
-		return goVersion{}, err
+		return goVersion{}, "", err
 	}
 	for _, rel := range rels {
 		if rel.Version != goversion {
@@ -388,13 +400,13 @@ func ensureSDK(ctx context.Context, goversion string) (goVersion, error) {
 		if err != nil {
 			err = fmt.Errorf("%w: finding release file: %v", errServer, err)
 			sdk.fetch.status[goversion] = err
-			return goVersion{}, err
+			return goVersion{}, "", err
 		}
 		tmpdir, err := os.MkdirTemp(config.SDKDir, "tmpsdk")
 		if err != nil {
 			err = fmt.Errorf("%w: making tempdir for sdk: %v", errServer, err)
 			sdk.fetch.status[goversion] = err
-			return goVersion{}, err
+			return goVersion{}, "", err
 		}
 		defer func() {
 			if err := os.RemoveAll(tmpdir); err != nil {
@@ -407,7 +419,7 @@ func ensureSDK(ctx context.Context, goversion string) (goVersion, error) {
 		if err := goreleases.Fetch(f, tmpdir, nil); err != nil {
 			err = fmt.Errorf("%w: installing sdk: %v", errServer, err)
 			sdk.fetch.status[goversion] = err
-			return goVersion{}, err
+			return goVersion{}, "", err
 		}
 		gobin := filepath.Join(tmpdir, "go", "bin", "go"+goexe())
 		if !filepath.IsAbs(gobin) {
@@ -417,11 +429,11 @@ func ensureSDK(ctx context.Context, goversion string) (goVersion, error) {
 		if err := checkSDK(ctx, gobin, goversion); err != nil {
 			err = fmt.Errorf("%w: checking if toolchain works: %v", errServer, err)
 			sdk.fetch.status[goversion] = err
-			return goVersion{}, err
+			return goVersion{}, "", err
 		} else if err := os.Rename(filepath.Join(tmpdir, "go"), filepath.Join(config.SDKDir, goversion)); err != nil {
 			err = fmt.Errorf("%w: putting sdk in place: %v", errServer, err)
 			sdk.fetch.status[goversion] = err
-			return goVersion{}, err
+			return goVersion{}, "", err
 		} else {
 			sdk.fetch.status[goversion] = nil
 
@@ -438,13 +450,13 @@ func ensureSDK(ctx context.Context, goversion string) (goVersion, error) {
 			sdk.lastUse[goversion] = time.Now()
 			sdkUpdateInstalledList()
 		}
-		return gv, nil
+		return gv, gobin, err
 	}
 
 	// Release not found. It may be a future release. Don't mark it as
 	// tried-and-failed.
 	// We may want to ratelimit how often we ask...
-	return goVersion{}, fmt.Errorf("%w: no such version", errBadGoversion)
+	return goVersion{}, "", fmt.Errorf("%w: no such version", errBadGoversion)
 }
 
 func goexe() string {
