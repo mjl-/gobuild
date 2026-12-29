@@ -258,12 +258,21 @@ func serveIndex(w http.ResponseWriter, r *http.Request, bs buildSpec, result *Re
 		prependDir = ""
 	}
 
+	// Whether Go version is a release candidate newer than latest supported.
+	isNext := func(gv string) bool {
+		v, err := parseGoVersion(gv)
+		nv, nerr := parseGoVersion(newestAllowed)
+		return err == nil && nerr == nil && v.num() > nv.num()
+	}
+
 	var newerText, newerURL string
-	if xreq.Goversion != newestAllowed && newestAllowed != "" && xreq.Version != resp.LatestVersion && resp.LatestVersion != "" {
+	newerGoVersion := xreq.Goversion != newestAllowed && newestAllowed != "" && !isNext(xreq.Goversion)
+	newerVersion := resp.LatestVersion != "" && semver.Compare(xreq.Version, resp.LatestVersion) < 0
+	if newerGoVersion && newerVersion {
 		newerText = "A newer version of both this module and the Go toolchain is available"
-	} else if xreq.Version != resp.LatestVersion && resp.LatestVersion != "" {
+	} else if newerVersion {
 		newerText = "A newer version of this module is available"
-	} else if xreq.Goversion != newestAllowed && newestAllowed != "" {
+	} else if newerGoVersion {
 		newerText = "A newer Go toolchain version is available"
 	}
 	if newerText != "" {
