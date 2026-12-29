@@ -92,6 +92,7 @@ var (
 		Ratelimit{false},
 		0,
 		5 * time.Second,
+		false,
 		0,
 		&slog.LevelVar{},
 	}
@@ -164,6 +165,7 @@ type Config struct {
 	Ratelimit                    Ratelimit            `sconf:"optional" sconf-doc:"Requests for builds (compilation) through the web pages can be rate limited to prevent overloading the server. The lookups through the /tlog endpoints are not affected."`
 	WaitBeforeWork               time.Duration        `sconf:"optional" sconf-doc:"Number of seconds to wait before starting work (on a build index page only currently). Many crawlers have a short request timeout. By outwaiting them, they haven't caused us to do any work before they abort on their own."`
 	ShutdownTimeout              time.Duration        `sconf:"optional" sconf-doc:"Maximum time to wait for all connections to finish during shutdown."`
+	ResolveStripped              bool                 `sconf:"optional" sconf-doc:"Resolve requests for bare modules and module plus version to the stripped binaries instead of regular larger binaries."`
 
 	binaryCacheSizeMax int64 // Active if > 0.
 	loglevel           *slog.LevelVar

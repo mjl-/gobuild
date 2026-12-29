@@ -152,7 +152,7 @@ func serveSpec(w http.ResponseWriter, r *http.Request) {
 		version = info.Version
 
 		goos, goarch := autodetectTarget(r)
-		bs := buildSpec{mod, version, "/", goos, goarch, goversion.String(), false}
+		bs := buildSpec{mod, version, "/", goos, goarch, goversion.String(), config.ResolveStripped}
 
 		req := request{bs, nil, pageIndex}
 		http.Redirect(w, r, req.link(), http.StatusTemporaryRedirect)
