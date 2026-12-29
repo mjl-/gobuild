@@ -19,13 +19,13 @@ func serveModules(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	info, err := resolveModuleVersion(r.Context(), mod, "latest")
+	info, goversion, err := resolveModuleVersion(r.Context(), mod, "latest")
 	if err != nil {
 		failf(w, r, "resolving latest for module: %w", err)
 		return
 	}
 
-	goversion, gobin, err := ensureMostRecentSDK(r.Context())
+	gobin, err := ensureGobin(goversion.String())
 	if err != nil {
 		failf(w, r, "ensuring most recent goversion: %w", err)
 		return

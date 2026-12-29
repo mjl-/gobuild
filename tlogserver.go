@@ -129,20 +129,20 @@ func (s serverOps) Lookup(ctx context.Context, key string) (recordNum int64, rer
 		return -1, os.ErrNotExist
 	}
 
-	if bs.Goversion == "latest" {
-		bs.Goversion, _, _ = listSDK(context.WithoutCancel(ctx))
-	}
-
 	if !targets.valid(bs.Goos + "/" + bs.Goarch) {
 		return -1, os.ErrNotExist
 	}
 
 	// Resolve module version. Could be a git hash.
-	info, err := resolveModuleVersion(ctx, bs.Mod, bs.Version)
+	info, goversion, err := resolveModuleVersion(ctx, bs.Mod, bs.Version)
 	if err != nil {
 		return -1, err
 	}
 	bs.Version = info.Version
+
+	if bs.Goversion == "latest" {
+		bs.Goversion = goversion.String()
+	}
 
 	result, record, _, err := s.lookupResult(ctx, bs)
 	if err != nil {

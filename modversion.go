@@ -13,20 +13,20 @@ type modVersion struct {
 	Time    time.Time
 }
 
-func resolveModuleVersion(ctx context.Context, mod, version string) (mv *modVersion, rerr error) {
+func resolveModuleVersion(ctx context.Context, mod, version string) (mv *modVersion, goversion goVersion, rerr error) {
 	t0 := time.Now()
 	defer func() {
 		metricGoproxyResolveVersionDuration.Observe(time.Since(t0).Seconds())
 	}()
 
-	goversion, gobin, err := ensureMostRecentSDK(ctx)
+	gv, gobin, err := ensureMostRecentSDK(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("ensuring most recent toolchain while resolving module version: %v (%w)", err, errTempFailure)
+		return nil, goVersion{}, fmt.Errorf("ensuring most recent toolchain while resolving module version: %v (%w)", err, errTempFailure)
 	}
 
 	cmdDir, err := newCommandDir(ctx, "resolvemodversion")
 	if err != nil {
-		return nil, fmt.Errorf("making temp dir %v (%w)", err, errTempFailure)
+		return nil, goVersion{}, fmt.Errorf("making temp dir %v (%w)", err, errTempFailure)
 	}
 	defer removeCommandDir(ctx, cmdDir)
 
@@ -37,7 +37,7 @@ func resolveModuleVersion(ctx context.Context, mod, version string) (mv *modVers
 	}()
 
 	if release, err := commandAcquire(ctx); err != nil {
-		return nil, err
+		return nil, goVersion{}, err
 	} else {
 		defer release()
 	}
@@ -47,19 +47,19 @@ func resolveModuleVersion(ctx context.Context, mod, version string) (mv *modVers
 
 	const goproxy = true
 	const cgo = false
-	cmd := makeCommand(cmdCtx, cmdDir, cmdDir, goversion.String(), goproxy, cgo, nil, gobin, "list", "-x", "-m", "-json", "--", mod+"@"+version)
+	cmd := makeCommand(cmdCtx, cmdDir, cmdDir, gv.String(), goproxy, cgo, nil, gobin, "list", "-x", "-m", "-json", "--", mod+"@"+version)
 	stderr := &strings.Builder{}
 	cmd.Stderr = stderr
 	output, err := cmd.Output()
 	if err != nil {
-		return nil, fmt.Errorf("resolving module version: %v (error output: %q)", err, stderr.String())
+		return nil, goVersion{}, fmt.Errorf("resolving module version: %v (error output: %q)", err, stderr.String())
 	}
 
 	var info modVersion
 	if err := json.Unmarshal(output, &info); err != nil {
-		return nil, fmt.Errorf("%w: parsing json returned by go list: %v", errRemote, err)
+		return nil, goVersion{}, fmt.Errorf("%w: parsing json returned by go list: %v", errRemote, err)
 	} else if info.Version == "" {
-		return nil, fmt.Errorf("%w: empty version from go list", errRemote)
+		return nil, goVersion{}, fmt.Errorf("%w: empty version from go list", errRemote)
 	}
-	return &info, nil
+	return &info, gv, nil
 }

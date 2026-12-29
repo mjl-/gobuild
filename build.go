@@ -107,7 +107,7 @@ func serveBuild(w http.ResponseWriter, r *http.Request, req request) {
 	}
 
 	// Try resolving the module version. It could be a git hash.
-	info, err := resolveModuleVersion(ctx, req.Mod, req.Version)
+	info, goversion, err := resolveModuleVersion(ctx, req.Mod, req.Version)
 	if err != nil {
 		failf(w, r, "resolving module version: %w", err)
 		return
@@ -120,14 +120,8 @@ func serveBuild(w http.ResponseWriter, r *http.Request, req request) {
 
 	// Resolve "latest" go version.
 	if req.Goversion == "latest" {
-		// Resolve "latest" goversion with a redirect.
-		if newestAllowed, _, _ := listSDK(context.WithoutCancel(ctx)); newestAllowed == "" {
-			failf(w, r, "no supported go toolchains available: %w", errServer)
-			return
-		} else {
-			req.Goversion = newestAllowed
-			resolved = true
-		}
+		req.Goversion = goversion.String()
+		resolved = true
 	}
 
 	if resolved {
